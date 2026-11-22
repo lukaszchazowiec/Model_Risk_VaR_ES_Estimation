@@ -2,6 +2,7 @@ import os
 
 import matplotlib.pyplot as plt
 import pandas as pd
+import numpy as np
 
 CSV = "results/wyniki_symulacji.csv"
 OUT_DIR = "results/figures"
@@ -40,6 +41,10 @@ def plot_coverage():
             ax = axes[i, j]
             data = df[(df["world"] == world) & (df["measure"] == measure)]
             draw_lines(ax, data, "coverage")
+            n = data["n_paths"].min()  # liczba zbieznych sciezek w tym panelu
+            half = 1.96 * np.sqrt(0.95 * 0.05 / n)
+            ax.axhspan(0.95 - half, 0.95 + half, color="gray", alpha=0.15, zorder=0,
+                       label="nominal ±1.96·SE" if (i == 0 and j == 0) else None)
             ax.axhline(0.95, color="black", linestyle=":", linewidth=1)   # poziom nominalny
             format_n_axis(ax)
             ax.set_title(f"{world} - {measure}", fontsize=10)
@@ -53,37 +58,46 @@ def plot_coverage():
     fig.savefig(f"{OUT_DIR}/coverage_vs_N.png", dpi=150)
 
 
-def plot_width():
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.8), sharey=True)
-    for j, measure in enumerate(["VAR", "ES"]):
-        ax = axes[j]
-        data = df[(df["world"] == "baza") & (df["measure"] == measure)]
-        draw_lines(ax, data, "mean_rel_width")
+def plot_width(worlds=("baza",), filename="rel_width_vs_N.png"):
+    nrows = len(worlds)
+    height = 4.8 if nrows == 1 else 3.0 * nrows + 0.8
+    fig, axes = plt.subplots(nrows, 2, figsize=(11, height), sharey=True, squeeze=False)
 
-        # linia odniesienia ~ 1/sqrt(N), zaczepiona w punkcie N=4000 (bootstrap parametryczny, kwantyl teoretyczny)
-        base = data[(data["method"] == "parametric") & (data["quantile"] == "theoretical")
-                    & (data["N"] == 4000)]["mean_rel_width"].iloc[0]
-        ns = sorted(data["N"].unique())
-        ax.plot(ns, [base * (4000 / n) ** 0.5 for n in ns], color="gray", linestyle=":",
-                label="~ 1/sqrt(N)")
+    for i, world in enumerate(worlds):
+        for j, measure in enumerate(["VAR", "ES"]):
+            ax = axes[i, j]
+            data = df[(df["world"] == world) & (df["measure"] == measure)]
+            draw_lines(ax, data, "mean_rel_width")
 
-        ax.set_yscale("log")
-        format_n_axis(ax)
-        ax.set_yticks(Y_TICKS)                 # os log o waskim zakresie nie ma domyslnych podpisow
-        ax.set_yticklabels(Y_TICKS)
-        ax.set_ylim(0.09, 1.1)
-        ax.set_title(f"baza - {measure}", fontsize=10)
-        ax.set_xlabel("N")
-        if j == 0:
-            ax.set_ylabel("mean relative width of the 95% CI")
-    handles, labels = axes[0].get_legend_handles_labels()
+            # linia odniesienia ~ 1/sqrt(N), zaczepiona w najwiekszym N panelu
+            # (bootstrap parametryczny, kwantyl teoretyczny)
+            nmax = data["N"].max()
+            base = data[(data["method"] == "parametric") & (data["quantile"] == "theoretical")
+                        & (data["N"] == nmax)]["mean_rel_width"].iloc[0]
+            ns = sorted(data["N"].unique())
+            ax.plot(ns, [base * (nmax / n) ** 0.5 for n in ns], color="gray",
+                    linestyle=":", label="~ 1/sqrt(N)")
+
+            ax.set_yscale("log")
+            format_n_axis(ax)
+            ax.set_yticks(Y_TICKS)
+            ax.set_yticklabels(Y_TICKS)
+            ax.set_ylim(0.09, 1.1)
+            ax.set_title(f"{world} - {measure}", fontsize=10)
+            if j == 0:
+                ax.set_ylabel("mean relative width of the 95% CI")
+            if i == nrows - 1:
+                ax.set_xlabel("N")
+
+    handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", ncol=4)
-    fig.tight_layout(rect=(0, 0.1, 1, 1))
-    fig.savefig(f"{OUT_DIR}/rel_width_vs_N.png", dpi=150)
+    fig.tight_layout(rect=(0, 0.1 if nrows == 1 else 0.06, 1, 1))
+    fig.savefig(f"{OUT_DIR}/{filename}", dpi=150)
 
 
 if __name__ == "__main__":
     os.makedirs(OUT_DIR, exist_ok=True)
     plot_coverage()
-    plot_width()
-    print(f"Zapisano: {OUT_DIR}/coverage_vs_N.png oraz {OUT_DIR}/rel_width_vs_N.png")
+    plot_width(("baza",), "rel_width_vs_N.png")
+    plot_width(WORLDS, "rel_width_vs_N_all.png")
+    print(f"Zapisano wykresy w {OUT_DIR}")
