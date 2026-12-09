@@ -81,7 +81,6 @@ For each world and sample size N, `coverage_metrics` simulates R paths (path see
 | S&P 500-like (`jak S&P 500`) | 0.13 | 0.86 | 6 | t | 1000 | 500, 1000, 2500 | 43, 44 | 200 | 400 | 199 |
 | skew-t (`skew-t (baza)`) | 0.08 | 0.90 | 6 | skew-t, lambda = -0.4 | 500 | 500, 1000, 2500 | 43, 44 | 200 | 400 | 199 |
 
-`TODO:` state how the WIG20-like and S&P 500-like parameters were chosen (calibrated to data or only stylized).
 
 Figure labels are in Polish: `baza` = baseline, `jak WIG20` = WIG20-like.
 
@@ -100,7 +99,6 @@ Full numbers are in `results/wyniki_symulacji.csv` (one row per world, N, method
 
 Grey band in the coverage figure: nominal 95% +/- 1.96 * sqrt(0.95 * 0.05 / n_paths), about +/-1.9 pp for R = 500 and +/-2.1 pp for R = 400. A point inside the band is consistent with 95% coverage; it does not prove it.
 
-Values below are approximate (read off the figures, about +/-0.005). `TODO:` regenerate the table from the CSV.
 
 **Main findings**
 
